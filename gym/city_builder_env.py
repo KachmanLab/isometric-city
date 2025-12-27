@@ -27,6 +27,11 @@ class BuildingType(IntEnum):
     FIRE_STATION = 7
     HOSPITAL = 8
     SCHOOL = 9
+    POWER_PLANT = 10
+    WATER_TOWER = 11
+    TREE = 12
+    RAIL = 13
+    PARK_LARGE = 14
 
 
 class ActionType(IntEnum):
@@ -453,7 +458,7 @@ class SimplifiedCityEnv(gym.Env):
         
         # Building costs
         self.building_costs = {
-            BuildingType.EMPTY: 0,
+            BuildingType.EMPTY: 10,           # Small cost to bulldoze
             BuildingType.ROAD: 100,
             BuildingType.RESIDENTIAL: 500,
             BuildingType.COMMERCIAL: 800,
@@ -462,7 +467,12 @@ class SimplifiedCityEnv(gym.Env):
             BuildingType.POLICE: 2000,
             BuildingType.FIRE_STATION: 2500,
             BuildingType.HOSPITAL: 3000,
-            BuildingType.SCHOOL: 2000
+            BuildingType.SCHOOL: 2000,
+            BuildingType.POWER_PLANT: 5000,
+            BuildingType.WATER_TOWER: 1500,
+            BuildingType.TREE: 50,
+            BuildingType.RAIL: 150,
+            BuildingType.PARK_LARGE: 1200
         }
         
         self.reset()
@@ -470,16 +480,24 @@ class SimplifiedCityEnv(gym.Env):
     def _calculate_population(self) -> int:
         """Calculate population based on residential zones and services"""
         residential_count = np.sum(self.grid == BuildingType.RESIDENTIAL)
-        
+
         # Base population per residential
         base_pop = residential_count * 100
-        
+
         # Bonuses for services
         has_police = np.any(self.grid == BuildingType.POLICE)
         has_fire = np.any(self.grid == BuildingType.FIRE_STATION)
         has_hospital = np.any(self.grid == BuildingType.HOSPITAL)
         has_school = np.any(self.grid == BuildingType.SCHOOL)
-        
+        has_power = np.any(self.grid == BuildingType.POWER_PLANT)
+        has_water = np.any(self.grid == BuildingType.WATER_TOWER)
+
+        # Parks and trees provide environment bonus
+        park_count = np.sum(self.grid == BuildingType.PARK)
+        large_park_count = np.sum(self.grid == BuildingType.PARK_LARGE)
+        tree_count = np.sum(self.grid == BuildingType.TREE)
+        environment_score = (park_count + large_park_count * 3 + tree_count * 0.5) / max(residential_count, 1)
+
         multiplier = 1.0
         if has_police:
             multiplier += 0.1
@@ -489,7 +507,14 @@ class SimplifiedCityEnv(gym.Env):
             multiplier += 0.15
         if has_school:
             multiplier += 0.15
-        
+        if has_power:
+            multiplier += 0.2  # Power is important
+        if has_water:
+            multiplier += 0.15
+
+        # Environment bonus (capped at 0.3)
+        multiplier += min(environment_score, 0.3)
+
         return int(base_pop * multiplier)
     
     def reset(
@@ -545,6 +570,14 @@ class SimplifiedCityEnv(gym.Env):
                 if building_type in [BuildingType.POLICE, BuildingType.FIRE_STATION,
                                     BuildingType.HOSPITAL, BuildingType.SCHOOL]:
                     reward += 5.0
+                elif building_type in [BuildingType.POWER_PLANT, BuildingType.WATER_TOWER]:
+                    reward += 8.0  # Utilities are very important
+                elif building_type in [BuildingType.PARK, BuildingType.TREE]:
+                    reward += 1.0  # Small reward for environment
+                elif building_type == BuildingType.PARK_LARGE:
+                    reward += 3.0
+                elif building_type in [BuildingType.ROAD, BuildingType.RAIL]:
+                    reward += 0.5  # Infrastructure is necessary
             else:
                 # Penalty for invalid action
                 reward -= 1.0

@@ -10,16 +10,21 @@ interface AgentAction {
 }
 
 const BUILDING_TYPE_MAP: BuildingType[] = [
-  'empty',      // 0
-  'road',       // 1
-  'house_small',    // 2 - residential
-  'shop_small',     // 3 - commercial
-  'factory_small',  // 4 - industrial
-  'park',       // 5
-  'police_station', // 6
-  'fire_station',   // 7
-  'hospital',   // 8
-  'school',     // 9
+  'empty',          // 0 - bulldoze/clear
+  'road',           // 1 - infrastructure
+  'house_small',    // 2 - residential zone (spawns houses)
+  'shop_small',     // 3 - commercial zone (spawns shops)
+  'factory_small',  // 4 - industrial zone (spawns factories)
+  'park',           // 5 - small park
+  'police_station', // 6 - safety service
+  'fire_station',   // 7 - fire protection
+  'hospital',       // 8 - healthcare
+  'school',         // 9 - education
+  'power_plant',    // 10 - electricity
+  'water_tower',    // 11 - water supply
+  'tree',           // 12 - environment
+  'rail',           // 13 - rail network
+  'park_large',     // 14 - large park (3x3)
 ];
 
 export function useAgentMode() {
